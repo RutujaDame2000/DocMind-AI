@@ -1,0 +1,70 @@
+from fastapi import HTTPException, UploadFile, status
+
+from app.models.document import DocumentModel
+from app.repositories.document import DocumentRepository
+
+
+class DocumentService:
+
+    @staticmethod
+    async def upload_document(
+        file: UploadFile,
+        user_id: str,
+    ):
+
+        document = DocumentModel(
+            user_id=user_id,
+            file_name=file.filename,
+            original_file_name=file.filename,
+            file_type=file.content_type,
+            file_size=file.size or 0,
+            file_path=f"uploads/{file.filename}",
+            upload_status="uploaded",
+        )
+
+        await DocumentRepository.create(document)
+
+        return {
+            "message": "Document uploaded successfully",
+            "document": document,
+        }
+
+    @staticmethod
+    async def get_documents(
+        user_id: str,
+    ):
+        return await DocumentRepository.get_all(user_id)
+
+    @staticmethod
+    async def get_document(
+        document_id: str,
+    ):
+
+        document = await DocumentRepository.get_by_id(document_id)
+
+        if not document:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Document not found",
+            )
+
+        return document
+
+    @staticmethod
+    async def delete_document(
+        document_id: str,
+    ):
+
+        document = await DocumentRepository.get_by_id(document_id)
+
+        if not document:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Document not found",
+            )
+
+        await DocumentRepository.delete(document)
+
+        return {
+            "message": "Document deleted successfully",
+        }
