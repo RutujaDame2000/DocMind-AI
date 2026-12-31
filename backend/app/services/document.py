@@ -5,6 +5,8 @@ from fastapi import HTTPException, UploadFile, status
 
 from app.models.document import DocumentModel
 from app.repositories.document import DocumentRepository
+from app.services.rag import RAGService
+from fastapi.responses import FileResponse
 
 
 class DocumentService:
@@ -14,17 +16,13 @@ class DocumentService:
         file: UploadFile,
         user_id: str,
     ):
-
-        # Create uploads folder if it doesn't exist
         os.makedirs("uploads", exist_ok=True)
 
-        # Save file
         file_path = os.path.join("uploads", file.filename)
 
         with open(file_path, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
 
-        # Create MongoDB document
         document = DocumentModel(
             user_id=user_id,
             file_name=file.filename,
@@ -37,6 +35,12 @@ class DocumentService:
 
         await DocumentRepository.create(document)
 
+        rag = RAGService()
+        rag.ingest_document(
+            file_path=file_path,
+            document_id=str(document.id),
+        )
+
         return {
             "message": "Document uploaded successfully",
             "document": document,
@@ -48,7 +52,6 @@ class DocumentService:
 
     @staticmethod
     async def get_document(document_id: str):
-
         document = await DocumentRepository.get_by_id(document_id)
 
         if not document:
@@ -61,7 +64,6 @@ class DocumentService:
 
     @staticmethod
     async def delete_document(document_id: str):
-
         document = await DocumentRepository.get_by_id(document_id)
 
         if not document:
@@ -70,7 +72,6 @@ class DocumentService:
                 detail="Document not found",
             )
 
-        # Delete physical file
         if os.path.exists(document.file_path):
             os.remove(document.file_path)
 
@@ -79,3 +80,103 @@ class DocumentService:
         return {
             "message": "Document deleted successfully",
         }
+
+    @staticmethod
+    async def rename_document(
+        document_id: str,
+        file_name: str,
+    ):
+
+        document = await DocumentRepository.get_by_id(
+            document_id
+        )
+
+        if not document:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Document not found.",
+            )
+
+        document.file_name = file_name
+
+        await DocumentRepository.update(document)
+
+        return {
+            "message": "Document renamed successfully.",
+            "document": {
+                "id": str(document.id),
+                "file_name": document.file_name,
+            },
+        }
+
+    @staticmethod
+    async def search_documents(
+        user_id: str,
+        query: str,
+    ):
+
+        documents = await DocumentRepository.search(
+            user_id=user_id,
+            query=query,
+        )
+
+        return [
+            {
+                "id": str(document.id),
+                "file_name": document.file_name,
+                "file_type": document.file_type,
+                "uploaded_at": document.created_at,
+            }
+            for document in documents
+        ]
+
+    @staticmethod
+    async def download_document(
+        document_id: str,
+    ):
+        document = await DocumentRepository.get_by_id(
+            document_id
+        )
+
+        if not document:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Document not found.",
+            )
+
+        if not os.path.exists(document.file_path):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="File not found.",
+            )
+
+        return FileResponse(
+            path=document.file_path,
+            filename=document.original_file_name,
+            media_type=document.file_type,
+        )
+
+    @staticmethod
+    async def preview_document(
+        document_id: str,
+    ):
+        document = await DocumentRepository.get_by_id(
+            document_id
+        )
+
+        if not document:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Document not found.",
+            )
+
+        if not os.path.exists(document.file_path):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="File not found.",
+            )
+
+        return FileResponse(
+            path=document.file_path,
+            media_type=document.file_type,
+        )

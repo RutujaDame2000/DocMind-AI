@@ -6,6 +6,8 @@ from app.api.router import api_router
 from app.core.config import settings
 from app.core.logger import logger
 from app.database.init_db import init_db
+from app.api.v1.conversation import router as conversation_router
+from fastapi.middleware.cors import CORSMiddleware
 
 
 @asynccontextmanager
@@ -29,4 +31,16 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 app.include_router(api_router)
+app.include_router(conversation_router)

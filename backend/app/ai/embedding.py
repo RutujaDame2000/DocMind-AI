@@ -1,23 +1,32 @@
+from typing import List
+
+import numpy as np
 from sentence_transformers import SentenceTransformer
 
 
 class EmbeddingModel:
+    _model = None
 
     def __init__(self):
-        self.model = SentenceTransformer(
-            "BAAI/bge-small-en-v1.5"
-        )
+        if EmbeddingModel._model is None:
+            EmbeddingModel._model = SentenceTransformer(
+                "BAAI/bge-small-en-v1.5"
+            )
 
-    def embed_text(self, text: str):
+        self.model = EmbeddingModel._model
 
+    def _encode(self, data):
         return self.model.encode(
-            text,
+            data,
             normalize_embeddings=True,
+            convert_to_numpy=True,
         )
 
-    def embed_documents(self, documents: list[str]):
+    def embed_text(self, text: str) -> np.ndarray:
+        return self._encode(text)
 
-        return self.model.encode(
-            documents,
-            normalize_embeddings=True,
-        )
+    def embed_documents(
+        self,
+        documents: List[str],
+    ) -> np.ndarray:
+        return self._encode(documents)

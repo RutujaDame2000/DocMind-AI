@@ -1,22 +1,21 @@
-
+from app.processors.docx_processor import DOCXProcessor
 from app.processors.pdf_processor import PDFProcessor
 from app.processors.txt_processor import TXTProcessor
-from app.processors.docx_processor import DOCXProcessor
 
 
 class Extractor:
 
     @staticmethod
     def extract_text(file_path: str) -> str:
+        lower_path = file_path.lower()
 
-        if file_path.lower().endswith(".pdf"):
+        if lower_path.endswith(".pdf"):
             return PDFProcessor.extract_text(file_path)
 
-        elif file_path.lower().endswith(".txt"):
+        if lower_path.endswith(".txt"):
             return TXTProcessor.extract_text(file_path)
 
-        elif file_path.lower().endswith(".docx"):
+        if lower_path.endswith(".docx"):
             return DOCXProcessor.extract_text(file_path)
 
-        else:
-            raise ValueError(f"Unsupported file type: {file_path}")
+        raise ValueError(f"Unsupported file type: {file_path}")

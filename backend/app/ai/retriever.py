@@ -13,13 +13,15 @@ class Retriever:
 
     def retrieve(
         self,
+        document_id: str,
         query: str,
-        k: int = 3,
+        k: int = 8,
     ):
 
         query_embedding = self.embedding_model.embed_text(query)
 
         return self.vector_store.search(
-            query_embedding,
-            k,
+            embedding=query_embedding,
+            document_id=document_id,
+            k=k,
         )

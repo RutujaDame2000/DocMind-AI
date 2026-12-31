@@ -5,8 +5,8 @@ class TextChunker:
 
     def __init__(
         self,
-        chunk_size: int = 500,
-        chunk_overlap: int = 100,
+        chunk_size: int = 1200,
+        chunk_overlap: int = 200,
     ):
         self.chunk_size = chunk_size
         self.chunk_overlap = chunk_overlap
@@ -16,14 +16,44 @@ class TextChunker:
         if not text.strip():
             return []
 
+        paragraphs = [
+            p.strip()
+            for p in text.split("\n\n")
+            if p.strip()
+        ]
+
         chunks = []
-        start = 0
+        current_chunk = ""
 
-        while start < len(text):
-            end = start + self.chunk_size
+        for paragraph in paragraphs:
 
-            chunks.append(text[start:end])
+            if len(current_chunk) + len(paragraph) <= self.chunk_size:
 
-            start += self.chunk_size - self.chunk_overlap
+                current_chunk += "\n\n" + paragraph
+
+            else:
+
+                if current_chunk:
+                    chunks.append(current_chunk.strip())
+
+                if len(paragraph) > self.chunk_size:
+
+                    start = 0
+
+                    while start < len(paragraph):
+
+                        end = start + self.chunk_size
+
+                        chunks.append(paragraph[start:end].strip())
+
+                        start += self.chunk_size - self.chunk_overlap
+
+                    current_chunk = ""
+
+                else:
+                    current_chunk = paragraph
+
+        if current_chunk:
+            chunks.append(current_chunk.strip())
 
         return chunks
